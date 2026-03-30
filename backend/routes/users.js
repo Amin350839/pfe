@@ -66,7 +66,7 @@ router.put('/:id', verifyToken, async (req, res, next) => {
 
         if (username) update.username = username.trim().toLowerCase();
         if (email) update.email = email.trim().toLowerCase();
-        if (role) update.role = role;
+        if (role && req.user.role === 'admin') update.role = role;
         if (req.body.settings) update.settings = req.body.settings;
 
         const user = await User.findById(req.params.id);
