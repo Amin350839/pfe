@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Lock, Eye, EyeOff, LogIn, UserPlus, User, AlertCircle, Mail } from 'lucide-react';
+import api from '../utils/api';
+import { Lock, Eye, EyeOff, LogIn, UserPlus, User, AlertCircle, Mail, CheckCircle, Send } from 'lucide-react';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -10,6 +11,10 @@ const Login: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -46,12 +51,34 @@ const Login: React.FC = () => {
         return;
       }
 
+      setUnverifiedEmail(null);
+      setResendSuccess(false);
       await login(email, password);
       setTimeout(() => navigate('/dashboard'), 100);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la connexion');
+      const msg: string = err.message || 'Erreur lors de la connexion';
+      if (msg.includes('EMAIL_NOT_VERIFIED') || msg.includes('pas encore vérifié')) {
+        setUnverifiedEmail(loginEmail.trim().toLowerCase());
+        setError('Votre email n\'est pas encore vérifié. Vérifiez votre boîte mail.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!unverifiedEmail) return;
+    setResendLoading(true);
+    setResendSuccess(false);
+    try {
+      await api.resendVerification(unverifiedEmail);
+      setResendSuccess(true);
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors du renvoi');
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -99,7 +126,10 @@ const Login: React.FC = () => {
       }
 
       await register(username, email, password);
-      setTimeout(() => navigate('/dashboard'), 100);
+      setRegistrationSuccess(true);
+      setError('');
+      setIsLogin(true);
+      // Removed: setTimeout(() => navigate('/dashboard'), 100);
     } catch (err: any) {
       setError(err.message || 'Erreur lors de la création du compte');
     } finally {
@@ -110,11 +140,13 @@ const Login: React.FC = () => {
   const switchToRegister = () => {
     setIsLogin(false);
     setError('');
+    setRegistrationSuccess(false);
   };
 
   const switchToLogin = () => {
     setIsLogin(true);
     setError('');
+    setRegistrationSuccess(false);
   };
 
   return (
@@ -173,6 +205,37 @@ const Login: React.FC = () => {
               <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" />
                 <p className="text-sm text-red-700">{error}</p>
+              </div>
+            )}
+            
+            {registrationSuccess && !error && (
+              <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-emerald-800">Compte créé avec succès !</p>
+                  <p className="text-xs text-emerald-600 mt-0.5">Un email de vérification vous a été envoyé. Cliquez sur le lien pour activer votre compte.</p>
+                </div>
+              </div>
+            )}
+
+            {unverifiedEmail && (
+              <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                <div className="flex items-start gap-3 mb-3">
+                  <Mail className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-amber-800">Email non vérifié</p>
+                    <p className="text-xs text-amber-700 mt-0.5">Vérifiez votre boîte mail ({unverifiedEmail}) et cliquez sur le lien d'activation.</p>
+                  </div>
+                </div>
+                {resendSuccess ? (
+                  <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" /> Email renvoyé avec succès !</p>
+                ) : (
+                  <button onClick={handleResend} disabled={resendLoading}
+                    className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-900 underline disabled:opacity-50">
+                    <Send className="w-3.5 h-3.5" />
+                    {resendLoading ? 'Envoi...' : 'Renvoyer l\'email de vérification'}
+                  </button>
+                )}
               </div>
             )}
 

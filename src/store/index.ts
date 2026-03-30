@@ -474,7 +474,7 @@ export const ActivityStore = {
 };
 
 // ==========================================
-// DASHBOARD SERVICE
+// DASHBOARD SERVICE (CORRIGÉ)
 // ==========================================
 
 export const DashboardService = {
@@ -490,6 +490,9 @@ export const DashboardService = {
 
     // Récupérer TOUTES les ventes
     const allSales = _store.dailySales || [];
+    
+    // Récupérer TOUS les objectifs
+    const allObjectives = _store.objectives || [];
     
     // Grouper les ventes par catégorie
     const categorySales: Map<string, { sold: number; cat: Category }> = new Map();
@@ -511,11 +514,12 @@ export const DashboardService = {
       }
     }
     
-    // Récupérer toutes les catégories actives
-    const activeCategories = CategoryStore.getActive();
-    
-    // Récupérer tous les objectifs
-    const objectives = _store.objectives || [];
+    // Récupérer les objectifs pour la période
+    const periodObjectives = allObjectives.filter(o => 
+      o.objectiveType === 'monthly' && 
+      o.year === year && 
+      o.month === month
+    );
     
     // Collecter tous les IDs de catégories à traiter
     const categoryIdsToProcess = new Set<string>();
@@ -526,15 +530,8 @@ export const DashboardService = {
     }
     
     // Ajouter les catégories avec objectifs
-    for (const obj of objectives) {
-      if (obj.objectiveType === 'monthly' && obj.year === year && obj.month === month) {
-        categoryIdsToProcess.add(obj.categoryId);
-      }
-    }
-    
-    // Ajouter les catégories actives
-    for (const cat of activeCategories) {
-      categoryIdsToProcess.add(cat.id);
+    for (const obj of periodObjectives) {
+      categoryIdsToProcess.add(obj.categoryId);
     }
     
     const catPerfs: CategoryPerformance[] = [];
@@ -548,17 +545,15 @@ export const DashboardService = {
       
       const sold = categorySales.get(catId)?.sold || 0;
       
-      const obj = objectives.find(o => 
-        o.categoryId === cat.id && 
-        o.objectiveType === 'monthly' && 
-        o.year === year && 
-        o.month === month
-      );
+      const obj = periodObjectives.find(o => o.categoryId === cat.id);
       const fullObjVal = obj?.targetValue ?? null;
       const daysInRange = ed - sd + 1;
-      const proRatedObj = fullObjVal && fullObjVal > 0 
-        ? Math.round((fullObjVal / daysInMonth) * daysInRange) 
-        : null;
+      let proRatedObj = null;
+      
+      if (fullObjVal && fullObjVal > 0) {
+        // Calculer l'objectif proratisé en fonction des jours sélectionnés
+        proRatedObj = Math.round((fullObjVal / daysInMonth) * daysInRange);
+      }
       
       const rate = proRatedObj && proRatedObj > 0 
         ? Math.round((sold / proRatedObj) * 10000) / 100 
@@ -589,8 +584,8 @@ export const DashboardService = {
       const prevSold = prevSales.reduce((sum, s) => sum + s.quantitySold, 0);
       const trend: 'up' | 'down' | 'stable' = sold > prevSold ? 'up' : sold < prevSold ? 'down' : 'stable';
       
-      // Ne pas ajouter les catégories qui n'ont ni ventes ni objectifs (sauf si elles sont actives)
-      if (sold === 0 && !proRatedObj && !activeCategories.some(c => c.id === cat.id)) {
+      // Ne pas ajouter les catégories sans ventes et sans objectifs
+      if (sold === 0 && !proRatedObj) {
         continue;
       }
       
@@ -655,7 +650,6 @@ export const DashboardService = {
     const sd = startDay ?? 1;
     const ed = endDay ?? daysInMonth;
     
-    // Récupérer toutes les catégories avec ventes
     const allSales = _store.dailySales || [];
     const prefix = `${year}-${String(month).padStart(2, '0')}`;
     const monthSales = allSales.filter(s => s.saleDate.startsWith(prefix));

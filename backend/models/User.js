@@ -28,7 +28,19 @@ const userSchema = new mongoose.Schema(
         },
         isActive: {
             type: Boolean,
-            default: true,
+            default: false, // Disabled until email is verified
+        },
+        isVerified: {
+            type: Boolean,
+            default: false,
+        },
+        verificationToken: {
+            type: String,
+            default: null,
+        },
+        verificationExpires: {
+            type: Date,
+            default: null,
         },
         settings: {
             emailNotifications: { type: Boolean, default: true },
@@ -51,10 +63,12 @@ userSchema.methods.comparePassword = async function (password) {
     return bcrypt.compare(password, this.passwordHash);
 };
 
-// Remove passwordHash from JSON output
+// Remove sensitive fields from JSON output
 userSchema.methods.toJSON = function () {
     const obj = this.toObject();
     delete obj.passwordHash;
+    delete obj.verificationToken;
+    delete obj.verificationExpires;
     obj.id = obj._id;
     return obj;
 };

@@ -58,10 +58,17 @@ export const api = {
     });
   },
   
-  register: async (username: string, email: string, password: string): Promise<{ token: string; user: User }> => {
+  register: async (username: string, email: string, password: string): Promise<{ message: string }> => {
     return fetchWithAuth('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ username, email, password }),
+    });
+  },
+
+  resendVerification: async (email: string): Promise<{ message: string }> => {
+    return fetchWithAuth('/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
     });
   },
   

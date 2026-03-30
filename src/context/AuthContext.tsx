@@ -76,17 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (username: string, email: string, password: string): Promise<void> => {
     try {
-      const response = await api.register(username, email, password);
-      
-      if (response.token) {
-        localStorage.setItem('token', response.token);
-        setToken(response.token);
-      }
-      
-      if (response.user) {
-        localStorage.setItem('salespulse_user', JSON.stringify(response.user));
-        setUser(response.user);
-      }
+      await api.register(username, email, password);
+      // Removed auto-login logic to redirect users to login page instead
     } catch (error: any) {
       throw new Error(error.message || 'Erreur lors de la création du compte');
     }

@@ -341,8 +341,8 @@ export default function Dashboard() {
   return (
     <div className="min-h-full bg-gradient-to-br from-slate-50 via-blue-50 to-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 border-b border-blue-800 shadow-lg relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
+      <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 border-b border-blue-800 shadow-lg relative z-40">
+        <div className="absolute inset-0 opacity-10 overflow-hidden pointer-events-none">
           <div className="absolute top-0 right-0 w-96 h-96 bg-blue-400 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-slate-400 rounded-full blur-3xl" />
         </div>
@@ -361,7 +361,8 @@ export default function Dashboard() {
                 <RefreshCw className={`w-4 h-4 text-blue-200 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
 
-              <div className="relative" ref={exportRef}>
+              {/* Export button with higher z-index container */}
+              <div className="relative z-[200]" ref={exportRef}>
                 <button onClick={() => setShowExportMenu(!showExportMenu)}
                   className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl text-sm font-medium hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl hover:shadow-blue-600/30 border border-blue-500/50">
                   <Download className="w-4 h-4" />
@@ -369,8 +370,13 @@ export default function Dashboard() {
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
                 {showExportMenu && (
-                  <motion.div initial={{ opacity: 0, y: -10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                    className="absolute right-0 top-full mt-3 bg-gradient-to-br from-white to-slate-50 rounded-2xl shadow-2xl border border-blue-100 py-2 w-72 z-50 backdrop-blur-sm">
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10, scale: 0.95 }} 
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-full mt-3 bg-gradient-to-br from-white to-slate-50 rounded-2xl shadow-2xl border border-blue-100 py-2 w-72 z-[300] backdrop-blur-sm"
+                  >
                     <div className="px-4 py-3 border-b border-blue-100 bg-gradient-to-r from-blue-50/50 to-slate-50/50">
                       <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">Exporter le rapport</p>
                       <p className="text-xs text-slate-500 mt-1 font-medium">{getFilterLabel()}</p>
@@ -403,8 +409,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Period Filter Bar */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-blue-100 shadow-sm sticky top-0 z-40">
+      {/* Period Filter Bar - reduced z-index */}
+      <div className="bg-white/80 backdrop-blur-md border-b border-blue-100 shadow-sm sticky top-0 z-30">
         <div className="px-4 lg:px-6 py-4">
           <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
             {/* Month Navigator */}

@@ -9,6 +9,7 @@ import Categories from './pages/Categories';
 import Objectives from './pages/Objectives';
 import Users from './pages/Users';
 import Settings from './pages/Settings';
+import VerifyEmail from './pages/VerifyEmail';
 import NotFound from './pages/NotFound';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -69,6 +70,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/upload" element={
